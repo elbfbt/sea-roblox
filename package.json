@@ -7,7 +7,9 @@
     "check:luau": "node tests/parse_luau.mjs",
     "check:lighting": "node tests/check_lighting.mjs",
     "check:anti-slop": "node tests/check_anti_slop.mjs",
-    "test": "npm run check:luau && npm run check:lighting && npm run check:anti-slop"
+    "test": "npm run check:tree && npm run check:luau && npm run check:lighting && npm run check:anti-slop && npm run check:world",
+    "check:world": "node tests/check_world.mjs",
+    "check:tree": "node tests/check_tree.mjs"
   },
   "devDependencies": {
     "luau-parser": "^1.4.0"

@@ -1,7 +1,6 @@
 --!strict
 -- Server composition root. No gameplay module is allowed to create its own
 -- remote namespace or trust a client-supplied physical state.
-
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -20,6 +19,10 @@ local BuildService = require(script:WaitForChild("BuildService"))
 local InventoryService = require(script:WaitForChild("InventoryService"))
 local EnvironmentService = require(script:WaitForChild("EnvironmentService"))
 local LanternService = require(script:WaitForChild("LanternService"))
+local WorldBuilder = require(script:WaitForChild("WorldBuilder"))
+local ToolGrantService = require(script:WaitForChild("ToolGrantService"))
+
+print("[BOOT] World builder started")
 
 local SEED = 1965
 local function ensureFolder(parent: Instance, name: string): Folder
@@ -97,6 +100,12 @@ local building = BuildService.new({
 	maxPartsPerPlot = 400,
 })
 
+-- Build the actual first-playable world before any boat registration or shark
+-- spawn can look for its contract.
+print("[BOOT] Building procedural terrain, pier, boat, and shark")
+local world = WorldBuilder.buildAll(workspace)
+local starterBoat = boats:create("starter-boat", world.boatModel, BoatSpecs)
+threats:spawnShark()
 survival:start()
 inventory:start()
 eating:start()
@@ -104,6 +113,7 @@ building:start()
 boats:start()
 weather:start()
 lanterns:start()
+ToolGrantService.start()
 
 local lastWorldRequest = {}
 worldState.OnServerEvent:Connect(function(player: Player)
@@ -131,3 +141,6 @@ RunService.Heartbeat:Connect(function(_, delta)
 	boats:update(delta)
 	threats:update(delta, weather:getSimulationTime(), boats)
 end)
+
+workspace:SetAttribute("SeaServerReady", true)
+print("[BOOT] Complete")

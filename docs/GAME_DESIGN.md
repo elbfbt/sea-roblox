@@ -12,6 +12,12 @@ This document is the design contract for the code in `src/`. It describes a comp
 
 The working title **Sea / Salt** is only an internal label; rename it in the place and UI without changing the module boundaries.
 
+## Implemented first-playable world (starter)
+
+The server bootstrap now builds the first playable slice from Roblox primitives before players need any authored content. It creates the required `2048 x 80 x 2048` water volume, a weathered stilt pier with a safe spawn, a welded playable fishing boat with a `VehicleSeat`, a patrolling shark outside the pier, and a starter fishing rod plus cooked fish for each joining player. The exact construction contract is in [PROCEDURAL_WORLD.md](PROCEDURAL_WORLD.md).
+
+This is a first-playable slice, not the full content production pass. The fishing rod is a physical starter tool; the complete charge-and-cast fishing minigame, cleaning/cooking chain, production meshes, animations, persistence and crew services remain production work. The important rule is that the published place must contain a world on join without a Studio-authored asset dependency.
+
 ## 2. Core loop and the first 15 minutes
 
 ### Before spawn
@@ -26,7 +32,7 @@ The menu shows a small chart with three readable regions: sheltered reef, fishin
 
 ### 0–2 minutes: the skiff and the first line
 
-The player wakes under a canvas lean-to beside a rough timber skiff. The skiff's bow line is visibly tied to a barnacle-crusted piling. A rain catcher ticks into a wooden bucket. There is no modal tutorial.
+The player wakes under the pier shelter beside a rough timber fishing boat. The skiff's bow line is visibly tied to a barnacle-crusted piling. A rain catcher ticks into a wooden bucket. There is no modal tutorial.
 
 Contextual prompts appear only when the relevant object is in reach:
 
@@ -155,7 +161,7 @@ The stove/campfire has fuel, heat and doneness. The server advances doneness onl
 
 The server `EatingService` owns the session. It validates that a real equipped food tool belongs to the player, uses a server-side `BitesRemaining` value, checks the configured bite interval, and saves the remainder on interruption. `SurvivalService.applyNutrition` receives only the small amount digested during the current update.
 
-The client `EatingController` uses R15 `Motor6D` poses for the right shoulder, wrist and neck. It pauses and restores the existing animator tracks, supports optional `Bite1`…`BiteN` meshes and a `FoodVisual` whose length shrinks, and plays authored `Chew`, `Swallow`, `CrumbsEmitter` and `SteamEmitter` children when present. For a production character, replace or layer this procedural fallback with an authored eat animation; keep the server cadence authoritative.
+The client `EatingController` uses R15 `Motor6D` poses for the right shoulder, wrist and neck. It pauses and restores the existing animator tracks, supports optional `Bite1`…`BiteN` meshes and a `FoodVisual` whose length shrinks, and plays authored `Chew`, `Swallow`, `CrumbsEmitter` and `SteamEmitter` children when present. The starter `CookedFish` includes a visible `FoodVisual` and built-in particle steam/crumb emitters, so the shrinking-fish and steam presentation works without external assets. For a production character, replace or layer this procedural fallback with an authored eat animation; keep the server cadence authoritative.
 
 A tagged `Seat` or `VehicleSeat` has `SeaComfort = 1`. Sitting at the cabin bench reduces walking speed to zero, increases digestion rate and applies the configured comfort health multiplier. Standing or walking does not cancel nutrition already digested.
 

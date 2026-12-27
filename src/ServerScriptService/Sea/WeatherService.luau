@@ -16,7 +16,7 @@ function WeatherService.new(remote: RemoteEvent, waveField: any, seed: number, s
 	self.epoch = workspace:GetServerTimeNow()
 	self.elapsed = 0
 	self.dayLength = 1200
-	self.timeOfDay = 17.5
+	self.timeOfDay = 17.6
 	self.storm = 0
 	self.targetStorm = 0
 	self.rogue = 0
@@ -54,7 +54,7 @@ function WeatherService.update(self: any, delta: number)
 		return
 	end
 	self.elapsed += math.max(delta, 0)
-	self.timeOfDay = (17.5 + self.elapsed / self.dayLength * 24) % 24
+	self.timeOfDay = (17.6 + self.elapsed / self.dayLength * 24) % 24
 	local targetStorm, targetRogue, targetWind = self:_evaluate(self.elapsed)
 	self.targetStorm = targetStorm
 	self.storm = SeaMath.damp(self.storm, targetStorm, 0.7, delta)

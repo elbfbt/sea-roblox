@@ -2,7 +2,7 @@
 
 A Roblox Studio / Luau starter for a gritty, realistic ocean survival game: a static sea base, a reinforced nomad boat, or a hybrid home with a physically moored tender. The package focuses on the systems that are hardest to retrofit: deterministic ocean simulation, physical hull loading, active eating, weather presentation, threat evidence, and server-authoritative building.
 
-> **Scope:** this is a production-oriented systems starter, not a claim that a complete game, mesh library, animation set, fishing minigame, persistence layer, or licensed PBR asset pack is included. Authored assets and place-specific services are listed in [ASSET_CONTRACTS.md](docs/ASSET_CONTRACTS.md). No blocky placeholder meshes or unmarked runtime texture IDs are shipped; PBR map slots are explicitly marked as authoring-only placeholders.
+> **Scope:** this is a production-oriented systems starter with a **procedural first-playable world** built from Roblox primitives on join. It is not a claim that a complete game, mesh library, animation set, fishing minigame, persistence layer, or licensed PBR asset pack is included. Authored assets and place-specific services are listed in [ASSET_CONTRACTS.md](docs/ASSET_CONTRACTS.md); the starter world itself has no external `rbxassetid://` dependency. PBR map slots are explicitly marked as authoring-only placeholders.
 
 ## What is implemented
 
@@ -17,6 +17,7 @@ A Roblox Studio / Luau starter for a gritty, realistic ocean survival game: a st
 - **Camera-relative volumetric shafts**, optional mist/marine snow and an optional skinned-mesh ocean driver.
 - **Threat director** for noise, blood and hull-leak evidence, safe-zone spawn checks, predator steering, bumps and flare flee behaviour.
 - **Anti-exploit building** with server catalog/templates, snapped placement, reach/support/overlap/resource/rate checks and plot permissions.
+- **Procedural first-playable world** on server join: 2048 x 80 x 2048 Terrain water, a weathered stilt pier with safe spawn, a welded playable boat, a patrolling shark, and starter fishing/eating tools. See [PROCEDURAL_WORLD.md](docs/PROCEDURAL_WORLD.md).
 - **Rojo project and boot scripts** for a clean Studio import.
 
 ## Repository layout
@@ -35,7 +36,10 @@ src/
   ServerScriptService/Sea/
     init.server.luau         composition root and remote creation
     WeatherService.luau      day/storm/rogue state authority
-    BoatService.luau         fixed-step physical hulls and snapshots
+    BoatService.luau         fixed-step physical hulls, snapshots and seat binding
+    WorldBuilder.luau        procedural terrain, pier, boat and shark
+    ToolBuilder.luau         server-built fishing rod and cooked fish tools
+    ToolGrantService.luau    join/respawn starter loadout
     ThreatService.luau       evidence sources and spawn director
     PredatorAgent.luau       server-owned underwater steering
     SurvivalService.luau     slow survival stats and digested nutrition
@@ -68,9 +72,9 @@ src/
    npm test
    ```
 
-3. Read [docs/ASSET_CONTRACTS.md](docs/ASSET_CONTRACTS.md) and add the authored boat, plot, structure, food, predator and optional ocean assets. The starter creates empty service folders but does not pretend those assets exist.
-4. Set `Workspace.Gravity` to the calibrated value (the project uses 196.2), set `Lighting.Technology = Future`, and keep `GlobalShadows` enabled for the PC presets.
-5. Place a welded boat Model in `Workspace.SeaBoats` with `PrimaryPart` and `SeaSpec = "skiff"`. Measure its `AssemblyMass` and tune the shared hull definition before adding armour.
+3. Read [docs/PROCEDURAL_WORLD.md](docs/PROCEDURAL_WORLD.md). The starter world is built automatically; authored boat, plot, structure, food, predator and optional ocean assets are optional upgrades, not startup requirements.
+4. Keep the project-level `Lighting.Technology = Future` in `project.json`; runtime Lua must never assign `Lighting.Technology`. Keep `GlobalShadows` enabled for the PC presets.
+5. The bootstrap creates and registers `DilapidatedFishingBoat` in `Workspace.SeaBoats` with a working `HelmSeat`. To add another boat, place a welded Model with `PrimaryPart`, `SeaSpec = "skiff"`, and a `VehicleSeat` in `Workspace.SeaBoats`.
 6. Test a server + client session. `WorldState` is requested by the client after its listener is connected; both sides evaluate the same wave field from the server clock.
 
 ## The simulation contract
@@ -87,13 +91,13 @@ local height = waveField.heightAt(worldX, worldZ, simulationTime)
 
 `heightAt` solves the horizontal Gerstner displacement with three fixed-point iterations. Storm changes amplitude, not wavelength or phase, so objects do not teleport when weather changes. The server runs boat samples at 30 Hz and publishes compact draft/flood/stress snapshots at 10 Hz. Clients do not send physical state.
 
-The boat root is unanchored and welded by the asset. `BoatService` creates one `VectorForce` per hull sample, so off-centre cargo and flooding produce torque, heel and draft in the Roblox solver. Flood water is also a downward load. Patch a named compartment or run its pump; do not heal the boat with a single generic repair button.
+The procedural boat root is unanchored and welded by `WorldBuilder`. `BoatService` creates one `VectorForce` per hull sample, so off-centre cargo and flooding produce torque, heel and draft in the Roblox solver. Flood water is also a downward load. Patch a named compartment or run its pump; do not heal the boat with a single generic repair button.
 
 ## Eating contract
 
 A food Tool carries a server-owned `FoodId` and remaining bite state. The client sends only `Start`, `Bite` and `End`. The server checks the equipped Tool, food catalog, cadence and comfort seat. Nutrition is accumulated into a digestion buffer and applied gradually by `SurvivalService`.
 
-The client drives R15 shoulder/wrist/neck `Motor6D` poses, optional `BiteN` meshes and a shrinking `FoodVisual`, plus authored chew/swallow/crumb/steam effects. X or unequip cancels the presentation and saves the remaining bites. Sitting at a `Seat` with `SeaComfort > 0` improves digestion and health recovery; it is not an instant heal.
+The client drives R15 shoulder/wrist/neck `Motor6D` poses, optional `BiteN` meshes and a shrinking `FoodVisual`, plus chew/swallow/crumb/steam effects. The starter `CookedFish` includes a visible `FoodVisual` and built-in particle steam/crumb emitters. X or unequip cancels the presentation and saves the remaining bites. Sitting at a `Seat` with `SeaComfort > 0` improves digestion and health recovery; it is not an instant heal.
 
 ## Lighting contract / honest rendering terminology
 
@@ -107,7 +111,7 @@ This is **Future-lighting PBR with pseudo-ray-traced art direction**, not hardwa
 - `SunRaysEffect`: intensity `0.08`, spread `0.65`;
 - `ColorCorrectionEffect`: brightness `-0.02`, contrast `0.12`, saturation `-0.12`;
 - `DepthOfFieldEffect`: far intensity `0.12`, focus distance `65`, in-focus radius `50`, disabled on Mobile;
-- Terrain water fallback: `Color3.fromRGB(18, 42, 48)`.
+- Terrain water: `Color3.fromRGB(18, 42, 48)`, transparency `0.35`, reflectance `0.85`, wave size `0.45`, wave speed `12`.
 
 Weather animation is clamped to explicit ranges; bloom can never exceed `0.25` or drop below threshold `1.8`, and sun rays can never exceed `0.08`. No runtime code requests an external lighting texture ID. The PBR slot manifest contains only clearly marked `rbxassetid://REPLACE_WITH_...` placeholders for later Blender/Substance authoring.
 
