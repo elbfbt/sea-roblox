@@ -6,7 +6,6 @@
       "$path": "src/ReplicatedStorage"
     },
     "ServerScriptService": {
-      "$className": "Folder",
       "Sea": {
         "$path": "src/ServerScriptService/Sea"
       },

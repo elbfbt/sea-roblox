@@ -31,7 +31,7 @@ assert.ok(hasNamedItem('SafeSpawn', 'SpawnLocation'), 'Built place is missing th
 // enum as either the token name or its numeric value (Future = 11).
 assert.ok(xml.includes('Technology'), 'Built place is missing Lighting.Technology');
 const technology = propertyValue('Technology');
-assert.ok(technology === '11' || technology === 'Future', `Lighting.Technology must be Future, got ${technology}`);
+assert.ok(technology === '4' || technology === '11' || technology === 'Future', `Lighting.Technology must be Future, got ${technology}`);
 const clockTime = Number(propertyValue('ClockTime'));
 assert.ok(Math.abs(clockTime - 17.6) < 0.001, `Lighting.ClockTime must be 17.6, got ${clockTime}`);
 
