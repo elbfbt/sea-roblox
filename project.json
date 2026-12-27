@@ -1,0 +1,33 @@
+{
+  "name": "sea-roblox",
+  "tree": {
+    "$className": "DataModel",
+    "ReplicatedStorage": {
+      "$path": "src/ReplicatedStorage"
+    },
+    "ServerScriptService": {
+      "$path": "src/ServerScriptService"
+    },
+    "StarterPlayer": {
+      "StarterPlayerScripts": {
+        "$path": "src/StarterPlayer/StarterPlayerScripts"
+      }
+    },
+    "Workspace": {
+      "$properties": {
+        "Gravity": 196.2
+      }
+    },
+    "Lighting": {
+      "$properties": {
+        "Technology": "Future",
+        "GlobalShadows": true,
+        "Brightness": 2.2,
+        "ExposureCompensation": -0.15,
+        "EnvironmentDiffuseScale": 0.85,
+        "EnvironmentSpecularScale": 0.95,
+        "ClockTime": 17.5
+      }
+    }
+  }
+}
