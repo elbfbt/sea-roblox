@@ -6,32 +6,36 @@ assets, or `rbxassetid://` textures.
 
 ## Build order
 
-`ServerScriptService.Sea.init` prints `[BOOT] World builder started`, then:
+`ServerScriptService.WorldBuilder.server` prints `[WORLD] Building...` and
+calls the reusable `Sea.WorldBuilder` module before players can join. The
+`Sea.init` composition root then prints `[BOOT] World builder started` and:
 
 1. `EnvironmentService.apply()` establishes the shared lighting/water preset.
-2. `WorldBuilder.buildAll(workspace)` creates Terrain water, the pier, the
-   boat, and the shark.
+2. `WorldBuilder.buildAll(workspace)` creates or reuses Terrain water, the
+   pier, the boat, and the shark. The builder is idempotent, so the early
+   entry point and the composition root do not duplicate geometry.
 3. `BoatService.create("starter-boat", ...)` registers the welded boat,
    buoyancy samples, server ownership, and VehicleSeat control binding.
 4. `ThreatService.spawnShark()` registers the procedural shark as a predator.
 5. The pier's `SafeSpawn` is a normal `SpawnLocation`; no custom respawn
    service is required for the starter.
-6. `ToolGrantService.start()` gives each joining/respawning player a fishing
-   rod and a cooked fish.
+6. `FishingService.start()` and `ToolGrantService.start()` provide the
+   minimal fishing loop and the starter loadout.
 
-The final server line is `[BOOT] Complete`.
+The early entry point prints `[WORLD] Ready`; the composition root's final
+server line is `[BOOT] Complete`.
 
 ## Terrain
 
 ```lua
 terrain:FillBlock(
-    CFrame.new(0, -40, 0),
-    Vector3.new(2048, 80, 2048),
+    CFrame.new(0, -35, 0),
+    Vector3.new(2048, 70, 2048),
     Enum.Material.Water
 )
 ```
 
-The water volume's top is `y = 0`. `LightingConfig.applyBaseline` then applies
+The water volume's top is `y = 0` and its bottom is `y = -70`. `LightingConfig.applyBaseline` then applies
 the requested water values:
 
 - `WaterTransparency = 0.35`
@@ -50,7 +54,10 @@ the requested water values:
 - a drying rack with hanging fabric strips;
 - a stove, skillet, pipe, and two warm `PointLight` lanterns;
 - supply crate, barrel, rope coil, and folded net;
-- `SafeSpawn`, a `SpawnLocation` with `Neutral = true` and `Enabled = true`.
+- `SafeSpawn`, a `SpawnLocation` at `(0, 6, 0)` with `Neutral = true`, `Enabled = true`, `Anchored = true`, and `CanCollide = true`.
+- a raised spawn platform and four legs so the spawn pad is supported.
+- an enclosed `CorrodedMetal` work cabin with a warm lantern inside.
+- mooring posts and a visible bow line to the boat.
 
 All visible parts use built-in Roblox materials (`WoodPlanks`, `Slate`,
 `CorrodedMetal`, `Metal`, `Fabric`, and similar). There are no Neon parts.
@@ -74,7 +81,7 @@ seat keeps normal client input ownership; the server owns the hull forces.
 ## Shark
 
 `CoastalShark` is a welded, unanchored predator outside the pier at
-`(35, -0.6, 22)`. It is tagged `PredatorAgent` and `Shark`, has a `Health`
+`(72, -1.2, 42)`, roughly 83 studs from the pier center. It is tagged `PredatorAgent` and `Shark`, has a `Health`
 attribute, and is registered by `ThreatService.spawnShark()`. Its body,
 dorsal fin, tail, pectoral fins, eyes, and gills are all primitive assemblies.
 
@@ -83,7 +90,9 @@ dorsal fin, tail, pectoral fins, eyes, and gills are all primitive assemblies.
 `ToolBuilder` creates server-side tools with ordinary `Tool`/`Part` objects:
 
 - `FishingRod`: wooden shaft, grip, reel, line, `ToolKind = "FishingRod"`,
-  `UsesRemaining = 8`, and `BiteTime = 3`.
+  `UsesRemaining = 8`, and `BiteTime = 3`. `FishingService`/`FishingController`
+  provide a minimal touch-friendly cast/wait/reel loop; the server grants a
+  cooked fish after a successful reel.
 - `CookedFish`: a tiny invisible `Handle`, a visible `FoodVisual` fish body,
   head and tail, built-in particle steam/crumb emitters, `FoodId =
   "cooked_fish"`, `BitesRemaining = 3`, and `InitialBites = 3`.
@@ -100,7 +109,7 @@ production content pack. These remain authoring-only or place-specific:
 
 - final PBR texture maps (`PBRMaterialSlots`);
 - production character/clothing meshes and animations;
-- additional predator species and fishing minigame logic;
+- additional predator species and the full charge-and-cast fishing minigame;
 - persistence, crew permissions, and place-specific charts;
 - final physics calibration against measured production hulls.
 
