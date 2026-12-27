@@ -25,5 +25,17 @@ jobs:
         with:
           name: sea-roblox-place
           path: build/sea-roblox.rbxlx
+      - name: Inspect built XML
+        run: |
+          node -e '
+            const fs = require("fs");
+            const xml = fs.readFileSync("build/sea-roblox.rbxlx", "utf8");
+            const classes = [...new Set([...xml.matchAll(/<Item class="([^"]+)"/g)].map((m) => m[1]))];
+            const names = [...xml.matchAll(/<string name="Name">([^<]+)<\/string>/g)].map((m) => m[1]);
+            const tech = xml.match(/name="Technology"[^>]*>([^<]+)</);
+            const clock = xml.match(/name="ClockTime"[^>]*>([^<]+)</);
+            const spawn = xml.match(/<Item class="SpawnLocation"[^>]*>[\s\S]*?<string name="Name">([^<]+)<\/string>/);
+            console.log("::error::" + JSON.stringify({ length: xml.length, classes, names: names.slice(0, 60), technology: tech && tech[1], clockTime: clock && clock[1], spawn: spawn && spawn[1] }));
+          '
       - name: Verify built tree
         run: node tests/verify_build.mjs build/sea-roblox.rbxlx
