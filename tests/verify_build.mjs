@@ -2,6 +2,11 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 
+process.on('uncaughtException', (error) => {
+  console.log('::error::' + (error && error.message ? error.message : String(error)));
+  process.exit(1);
+});
+
 const buildPath = process.argv[2];
 assert.ok(buildPath, 'Usage: node tests/verify_build.mjs <built.rbxlx>');
 const xml = fs.readFileSync(buildPath, 'utf8');
