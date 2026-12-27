@@ -14,9 +14,9 @@ The working title **Sea / Salt** is only an internal label; rename it in the pla
 
 ## Implemented first-playable world (starter)
 
-The server bootstrap now builds the first playable slice from Roblox primitives before players need any authored content. It creates the required `2048 x 80 x 2048` water volume, a weathered stilt pier with a safe spawn, a welded playable fishing boat with a `VehicleSeat`, a patrolling shark outside the pier, and a starter fishing rod plus cooked fish for each joining player. The exact construction contract is in [PROCEDURAL_WORLD.md](PROCEDURAL_WORLD.md).
+The server bootstrap now builds the first playable slice from Roblox primitives before players need any authored content. It creates the required `2048 x 70 x 2048` water volume, a weathered stilt pier with a safe spawn, a welded playable fishing boat with a `VehicleSeat`, a patrolling shark outside the pier, and a starter fishing rod plus cooked fish for each joining player. The exact construction contract is in [PROCEDURAL_WORLD.md](PROCEDURAL_WORLD.md).
 
-This is a first-playable slice, not the full content production pass. The fishing rod is a physical starter tool; the complete charge-and-cast fishing minigame, cleaning/cooking chain, production meshes, animations, persistence and crew services remain production work. The important rule is that the published place must contain a world on join without a Studio-authored asset dependency.
+This is a first-playable slice, not the full content production pass. The fishing rod is a physical starter tool with a minimal self-contained cast/wait/reel loop; the full charge-and-cast tension minigame, cleaning/cooking chain, production meshes, animations, persistence and crew services remain production work. The important rule is that the published place must contain a world on join without a Studio-authored asset dependency.
 
 ## 2. Core loop and the first 15 minutes
 

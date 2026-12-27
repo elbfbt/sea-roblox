@@ -9,7 +9,7 @@ local CollectionService = game:GetService("CollectionService")
 local WorldBuilder = {}
 local PIER_DECK_Y = 4.0
 local BOAT_POSITION = Vector3.new(14, 1.4, 0)
-local SHARK_POSITION = Vector3.new(35, -0.6, 22)
+local SHARK_POSITION = Vector3.new(72, -1.2, 42)
 
 local function tag(instance: Instance, ...names: string)
 	for _, name in names do
@@ -68,6 +68,14 @@ local function makeLamp(parent: Instance, name: string, cframe: CFrame, color: C
 	return cage
 end
 
+local function makeLine(parent: Instance, name: string, start: Vector3, finish: Vector3, thickness: number, material: Enum.Material, color: Color3): Part
+	local delta = finish - start
+	local length = math.max(delta.Magnitude, 0.05)
+	local part = makePart(parent, name, Vector3.new(thickness, thickness, length), CFrame.lookAt(start + delta * 0.5, finish), material, color, true)
+	part.CanCollide = false
+	return part
+end
+
 local function attachWetSurface(part: BasePart, wetSlot: string, drySlot: string)
 	local wet = PBRMaterialSlots.resolve(wetSlot)
 	local dry = PBRMaterialSlots.resolve(drySlot)
@@ -109,9 +117,10 @@ local function fillOcean(workspace: any): Terrain
 		terrain = Instance.new("Terrain")
 		terrain.Parent = workspace
 	end
-	-- Required first-playable water volume: centered below the deck so the
-	-- surface sits at y=0 while the volume extends to y=-80.
-	terrain:FillBlock(CFrame.new(0, -40, 0), Vector3.new(2048, 80, 2048), Enum.Material.Water)
+	-- Required first-playable water volume. The block top is y=0 and the
+	-- volume extends down to y=-70, matching the WaveField waterline used by
+	-- BoatService and the predator patrol.
+	terrain:FillBlock(CFrame.new(0, -35, 0), Vector3.new(2048, 70, 2048), Enum.Material.Water)
 	LightingConfig.applyBaseline(game:GetService("Lighting"), terrain)
 	return terrain
 end
@@ -169,6 +178,16 @@ local function buildPier(workspace: any): (Model, SpawnLocation)
 	attachWetSurface(roof, "weatheredWoodWet", "weatheredWoodDry")
 	makePart(pier, "RoofRidge", Vector3.new(10.8, 0.22, 0.22), CFrame.new(0, PIER_DECK_Y + 3.8, -3.8), Enum.Material.CorrodedMetal, Color3.fromRGB(76, 55, 42), true)
 
+	-- Enclosed work cabin. The front stays open as a doorway; the back and side
+	-- walls are riveted CorrodedMetal, not bright plastic.
+	makePart(pier, "CabinBackWall", Vector3.new(8.0, 2.8, 0.2), CFrame.new(0, PIER_DECK_Y + 1.7, -5.2), Enum.Material.CorrodedMetal, Color3.fromRGB(55, 52, 47), true)
+	makePart(pier, "CabinSideWallLeft", Vector3.new(0.2, 2.8, 3.2), CFrame.new(-4.1, PIER_DECK_Y + 1.7, -3.6), Enum.Material.CorrodedMetal, Color3.fromRGB(58, 54, 48), true)
+	makePart(pier, "CabinSideWallRight", Vector3.new(0.2, 2.8, 3.2), CFrame.new(4.1, PIER_DECK_Y + 1.7, -3.6), Enum.Material.CorrodedMetal, Color3.fromRGB(58, 54, 48), true)
+	for _, x in { -3.9, 3.9 } do
+		makePart(pier, "CabinDoorPost", Vector3.new(0.22, 2.8, 0.22), CFrame.new(x, PIER_DECK_Y + 1.7, -2.0), wood, darkTimber, true)
+	end
+	makeLamp(pier, "CabinLantern", CFrame.new(2.4, PIER_DECK_Y + 2.35, -4.3), Color3.fromRGB(255, 176, 94), 9, 1.25)
+
 	-- Drying rack: a timber frame and hanging fabric strips. The cloth is
 	-- geometry, not a transparent image plane, so it survives in every client.
 	for _, x in { 2.9, 5.2 } do
@@ -194,6 +213,12 @@ local function buildPier(workspace: any): (Model, SpawnLocation)
 	makePart(pier, "LanternChain", Vector3.new(0.08, 0.65, 0.08), CFrame.new(-3.2, PIER_DECK_Y + 3.35, -3.2), Enum.Material.Metal, Color3.fromRGB(55, 49, 42), true).CanCollide = false
 	makePart(pier, "DockLampPost", Vector3.new(0.18, 2.0, 0.18), CFrame.new(6.7, PIER_DECK_Y + 1.0, 3.6), wood, darkTimber, true)
 
+	-- Mooring bollards and a visible bow line to the starter boat.
+	for _, z in { -2.5, 2.5 } do
+		makePart(pier, "MooringPost", Vector3.new(0.5, 2.4, 0.5), CFrame.new(8.9, PIER_DECK_Y + 1.2, z), wood, darkTimber, true)
+	end
+	makeLine(pier, "MooringLine", Vector3.new(13.2, 2.4, -2.8), Vector3.new(8.9, PIER_DECK_Y + 2.1, -2.5), 0.08, Enum.Material.Fabric, Color3.fromRGB(94, 78, 55))
+
 	-- Crates, barrel and rope coil make the pier feel worked-in.
 	local crate = makePart(pier, "SupplyCrate", Vector3.new(1.5, 1.2, 1.3), CFrame.new(5.6, PIER_DECK_Y + 0.85, 1.4), wood, timber, true)
 	hero(crate)
@@ -205,19 +230,38 @@ local function buildPier(workspace: any): (Model, SpawnLocation)
 	rope.CanCollide = false
 	makePart(pier, "FoldedNet", Vector3.new(2.1, 0.08, 1.5), CFrame.new(1.2, PIER_DECK_Y + 0.31, 3.5), Enum.Material.Fabric, Color3.fromRGB(71, 78, 67), true).CanCollide = false
 
-	-- A safe spawn surface sits flush on the deck and is explicitly enabled.
-	local spawn = Instance.new("SpawnLocation")
-	spawn.Name = "SafeSpawn"
-	spawn.Size = Vector3.new(3.2, 1.0, 3.2)
-	spawn.CFrame = CFrame.new(0, PIER_DECK_Y + 0.75, 2.6)
-	spawn.Anchored = true
-	spawn.CanCollide = true
-	spawn.Material = Enum.Material.Slate
-	spawn.Color = Color3.fromRGB(74, 78, 76)
-	spawn.Neutral = true
-	spawn.Enabled = true
-	spawn.Duration = 0
-	spawn.Parent = pier
+	-- Raised safe spawn pad at the exact required coordinate. The platform and
+	-- legs make the SpawnLocation physically supported instead of floating.
+	makePart(pier, "SpawnPlatform", Vector3.new(4, 0.5, 4), CFrame.new(0, 5.25, 0), wood, timber, true)
+	for _, x in { -1.7, 1.7 } do
+		for _, z in { -1.7, 1.7 } do
+			makePart(pier, "SpawnLeg", Vector3.new(0.25, 0.75, 0.25), CFrame.new(x, 4.625, z), wood, darkTimber, true)
+		end
+	end
+	local spawn = workspace:FindFirstChild("SafeSpawn")
+	if not spawn or not spawn:IsA("SpawnLocation") then
+		spawn = Instance.new("SpawnLocation")
+		spawn.Name = "SafeSpawn"
+		spawn.Size = Vector3.new(4, 1, 4)
+		spawn.CFrame = CFrame.new(0, 6, 0)
+		spawn.Anchored = true
+		spawn.CanCollide = true
+		spawn.Material = Enum.Material.Slate
+		spawn.Color = Color3.fromRGB(74, 78, 76)
+		spawn.Neutral = true
+		spawn.Enabled = true
+		spawn.Duration = 0
+		spawn.Parent = pier
+	else
+		spawn.Size = Vector3.new(4, 1, 4)
+		spawn.CFrame = CFrame.new(0, 6, 0)
+		spawn.Anchored = true
+		spawn.CanCollide = true
+		spawn.Neutral = true
+		spawn.Enabled = true
+		spawn.Parent = pier
+	end
+	spawn:SetAttribute("SafeSpawn", true)
 
 	-- East-side ladder down to the waterline, built as repeating rungs.
 	for index = 0, 6 do
@@ -304,14 +348,14 @@ local function buildShark(workspace: any): Model
 	local shark = Instance.new("Model")
 	shark.Name = "CoastalShark"
 	shark.Parent = workspace
-	local root = makePart(shark, "SharkRoot", Vector3.new(2.2, 1.2, 5.2), cf(SHARK_POSITION), Enum.Material.Metal, Color3.fromRGB(75, 83, 86), false)
+	local root = makePart(shark, "SharkRoot", Vector3.new(2.2, 1.2, 5.2), cf(SHARK_POSITION), Enum.Material.Slate, Color3.fromRGB(75, 83, 86), false)
 	root.CanCollide = true
 	makePart(shark, "SharkBelly", Vector3.new(1.9, 0.35, 4.4), cf(SHARK_POSITION + Vector3.new(0, -0.55, 0)), Enum.Material.Slate, Color3.fromRGB(133, 137, 132), false)
-	makeWedge(shark, "SharkNose", Vector3.new(1.8, 1.0, 1.8), cf(SHARK_POSITION + Vector3.new(0, 0, -3.2)) * CFrame.Angles(0, math.rad(90), 0), Enum.Material.Metal, Color3.fromRGB(70, 78, 81), false)
-	makeWedge(shark, "DorsalFin", Vector3.new(0.18, 1.2, 1.15), cf(SHARK_POSITION + Vector3.new(0, 0.85, 0.2)), Enum.Material.Metal, Color3.fromRGB(68, 76, 79), false)
-	makeWedge(shark, "TailFin", Vector3.new(0.18, 1.5, 1.35), cf(SHARK_POSITION + Vector3.new(0, 0.2, 2.9)) * CFrame.Angles(0, math.rad(90), 0), Enum.Material.Metal, Color3.fromRGB(68, 76, 79), false)
+	makeWedge(shark, "SharkNose", Vector3.new(1.8, 1.0, 1.8), cf(SHARK_POSITION + Vector3.new(0, 0, -3.2)) * CFrame.Angles(0, math.rad(90), 0), Enum.Material.Slate, Color3.fromRGB(70, 78, 81), false)
+	makeWedge(shark, "DorsalFin", Vector3.new(0.18, 1.2, 1.15), cf(SHARK_POSITION + Vector3.new(0, 0.85, 0.2)), Enum.Material.Slate, Color3.fromRGB(68, 76, 79), false)
+	makeWedge(shark, "TailFin", Vector3.new(0.18, 1.5, 1.35), cf(SHARK_POSITION + Vector3.new(0, 0.2, 2.9)) * CFrame.Angles(0, math.rad(90), 0), Enum.Material.Slate, Color3.fromRGB(68, 76, 79), false)
 	for _, side in { -1, 1 } do
-		local fin = makeWedge(shark, "PectoralFin", Vector3.new(1.4, 0.14, 0.9), cf(SHARK_POSITION + Vector3.new(side * 1.3, -0.2, 0.3)) * CFrame.Angles(0, side * math.rad(18), 0), Enum.Material.Metal, Color3.fromRGB(72, 80, 83), false)
+		local fin = makeWedge(shark, "PectoralFin", Vector3.new(1.4, 0.14, 0.9), cf(SHARK_POSITION + Vector3.new(side * 1.3, -0.2, 0.3)) * CFrame.Angles(0, side * math.rad(18), 0), Enum.Material.Slate, Color3.fromRGB(72, 80, 83), false)
 		fin.CanCollide = false
 		local eye = makePart(shark, "SharkEye", Vector3.new(0.16, 0.16, 0.16), cf(SHARK_POSITION + Vector3.new(side * 1.02, 0.18, -1.4)), Enum.Material.Glass, Color3.fromRGB(10, 12, 13), false)
 		eye.Shape = Enum.PartType.Ball
@@ -332,13 +376,46 @@ local function buildShark(workspace: any): Model
 	return shark
 end
 
+local function findModel(workspace: any, name: string): Model?
+	local model = workspace:FindFirstChild(name)
+	if model and model:IsA("Model") then
+		return model
+	end
+	local boats = workspace:FindFirstChild("SeaBoats")
+	if boats then
+		local boat = boats:FindFirstChild(name)
+		if boat and boat:IsA("Model") then
+			return boat
+		end
+	end
+	return nil
+end
+
 function WorldBuilder.buildAll(workspace: any)
-	local terrain = fillOcean(workspace)
-	local pier, spawn = buildPier(workspace)
-	local boatModel = buildBoat(workspace)
-	local sharkModel = buildShark(workspace)
+	local terrain = workspace:FindFirstChildOfClass("Terrain")
+	local pier = findModel(workspace, "WeatheredStiltPier")
+	local boatModel = findModel(workspace, "DilapidatedFishingBoat")
+	local sharkModel = findModel(workspace, "CoastalShark")
+	if workspace:GetAttribute("SeaWorldReady") and pier and boatModel and sharkModel then
+		local spawn = pier:FindFirstChild("SafeSpawn")
+		if not spawn or not spawn:IsA("SpawnLocation") then
+			spawn = pier:FindFirstChildWhichIsA("SpawnLocation", true)
+		end
+		return {
+			terrain = terrain,
+			pier = pier,
+			spawn = spawn,
+			boatModel = boatModel,
+			sharkModel = sharkModel,
+		}
+	end
+
+	terrain = fillOcean(workspace)
+	pier, spawn = buildPier(workspace)
+	boatModel = buildBoat(workspace)
+	sharkModel = buildShark(workspace)
 	workspace:SetAttribute("SeaWorldReady", true)
-	workspace:SetAttribute("SeaWorldBuild", "procedural-v1")
+	workspace:SetAttribute("SeaWorldBuild", "procedural-v2")
 	return {
 		terrain = terrain,
 		pier = pier,

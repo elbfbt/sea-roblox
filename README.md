@@ -17,7 +17,7 @@ A Roblox Studio / Luau starter for a gritty, realistic ocean survival game: a st
 - **Camera-relative volumetric shafts**, optional mist/marine snow and an optional skinned-mesh ocean driver.
 - **Threat director** for noise, blood and hull-leak evidence, safe-zone spawn checks, predator steering, bumps and flare flee behaviour.
 - **Anti-exploit building** with server catalog/templates, snapped placement, reach/support/overlap/resource/rate checks and plot permissions.
-- **Procedural first-playable world** on server join: 2048 x 80 x 2048 Terrain water, a weathered stilt pier with safe spawn, a welded playable boat, a patrolling shark, and starter fishing/eating tools. See [PROCEDURAL_WORLD.md](docs/PROCEDURAL_WORLD.md).
+- **Procedural first-playable world** on server join: 2048 x 70 x 2048 Terrain water, a weathered stilt pier with safe spawn, a welded playable boat, a patrolling shark, and starter fishing/eating tools including a minimal cast/reel loop. See [PROCEDURAL_WORLD.md](docs/PROCEDURAL_WORLD.md).
 - **Rojo project and boot scripts** for a clean Studio import.
 
 ## Repository layout
@@ -33,8 +33,11 @@ src/
     BuildCatalog.luau        server placement rules and template ids
     LightingConfig.luau      exact lighting baseline, presets and hard limits
     PBRMaterialSlots.luau    marked authoring-only Blender/Substance map slots
+  ServerScriptService/
+    WorldBuilder.server.luau guaranteed early native-world build entry point
   ServerScriptService/Sea/
     init.server.luau         composition root and remote creation
+    FishingService.luau      minimal cast/wait/reel server loop
     WeatherService.luau      day/storm/rogue state authority
     BoatService.luau         fixed-step physical hulls, snapshots and seat binding
     WorldBuilder.luau        procedural terrain, pier, boat and shark
@@ -54,15 +57,16 @@ src/
     SurfaceWetness.luau      wet/dry material presentation
     VolumetricsController.luau camera-relative beams and optional emitters
     EatingController.luau    R15 poses, bite stages and cancellation
+    FishingController.luau   touch-friendly cast/reel input
     OceanRenderer.luau       optional Bone-grid ocean deformation
 ```
 
 ## Quick start
 
-1. Install Rojo and build/serve `project.json`:
+1. Install Rojo and build/serve `default.project.json`:
 
    ```bash
-   rojo build project.json --output sea-roblox.rbxl
+   rojo build --output sea-roblox.rbxl
    ```
 
 2. Run all checks (Node.js only):
@@ -73,7 +77,7 @@ src/
    ```
 
 3. Read [docs/PROCEDURAL_WORLD.md](docs/PROCEDURAL_WORLD.md). The starter world is built automatically; authored boat, plot, structure, food, predator and optional ocean assets are optional upgrades, not startup requirements.
-4. Keep the project-level `Lighting.Technology = Future` in `project.json`; runtime Lua must never assign `Lighting.Technology`. Keep `GlobalShadows` enabled for the PC presets.
+4. Keep the project-level `Lighting.Technology = Future` in `default.project.json`; runtime Lua must never assign `Lighting.Technology`. Keep `GlobalShadows` enabled for the PC presets.
 5. The bootstrap creates and registers `DilapidatedFishingBoat` in `Workspace.SeaBoats` with a working `HelmSeat`. To add another boat, place a welded Model with `PrimaryPart`, `SeaSpec = "skiff"`, and a `VehicleSeat` in `Workspace.SeaBoats`.
 6. Test a server + client session. `WorldState` is requested by the client after its listener is connected; both sides evaluate the same wave field from the server clock.
 

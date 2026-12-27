@@ -14,11 +14,13 @@ local EatingController = require(script:WaitForChild("EatingController"))
 local SurfaceWetness = require(script:WaitForChild("SurfaceWetness"))
 local VolumetricsController = require(script:WaitForChild("VolumetricsController"))
 local OceanRenderer = require(script:WaitForChild("OceanRenderer"))
+local FishingController = require(script:WaitForChild("FishingController"))
 
 local worldState = Remotes:WaitForChild("WorldState") :: RemoteEvent
 local eatAction = Remotes:WaitForChild("EatAction") :: RemoteEvent
 local eatState = Remotes:WaitForChild("EatState") :: RemoteEvent
 local boatState = Remotes:WaitForChild("BoatState") :: RemoteEvent
+local fishingAction = Remotes:WaitForChild("FishingAction") :: RemoteEvent
 
 local lighting = LightingController.new(worldState, "Balanced")
 lighting:start()
@@ -39,6 +41,8 @@ workspace.ChildAdded:Connect(function(child)
 end)
 local eating = EatingController.new(eatAction, eatState)
 eating:start()
+local fishing = FishingController.new(fishingAction)
+fishing:start()
 
 local waveField = nil
 local oceanRenderer = nil

@@ -6,7 +6,7 @@ const root = path.resolve(import.meta.dirname, '..');
 const config = fs.readFileSync(path.join(root, 'src/ReplicatedStorage/Sea/Shared/LightingConfig.luau'), 'utf8');
 const controller = fs.readFileSync(path.join(root, 'src/StarterPlayer/StarterPlayerScripts/Sea/LightingController.luau'), 'utf8');
 const pbr = fs.readFileSync(path.join(root, 'src/ReplicatedStorage/Sea/Shared/PBRMaterialSlots.luau'), 'utf8');
-const project = JSON.parse(fs.readFileSync(path.join(root, 'project.json'), 'utf8'));
+const project = JSON.parse(fs.readFileSync(path.join(root, 'default.project.json'), 'utf8'));
 
 function requireSource(source, snippet, label) {
   assert.ok(source.includes(snippet), `Missing ${label}: ${snippet}`);

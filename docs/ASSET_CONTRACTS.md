@@ -7,10 +7,10 @@ The code is a systems starter with a procedural first-playable world assembled f
 From the repository root:
 
 ```bash
-rojo build project.json --output sea-roblox.rbxl
+rojo build --output sea-roblox.rbxl
 ```
 
-Or serve `project.json` and connect Roblox Studio with the Rojo plugin. The tree maps:
+Or serve `default.project.json` and connect Roblox Studio with the Rojo plugin. The tree maps:
 
 ```text
 src/ReplicatedStorage       -> ReplicatedStorage
@@ -40,7 +40,7 @@ ReplicatedStorage
 
 ## Procedural starter world
 
-`ServerScriptService.Sea.WorldBuilder` builds the first playable slice from primitives on join: Terrain water, `WeatheredStiltPier`, `DilapidatedFishingBoat`, `CoastalShark`, and the pier lanterns. `ToolBuilder`/`ToolGrantService` build and grant the starter fishing rod and cooked fish. The boot log begins with `[BOOT] World builder started` and ends with `[BOOT] Complete`. See [PROCEDURAL_WORLD.md](PROCEDURAL_WORLD.md) for the exact construction contract.
+`ServerScriptService.WorldBuilder.server` is the guaranteed early entry point; it calls the reusable `ServerScriptService.Sea.WorldBuilder` module to build the first playable slice from primitives on join: Terrain water, `WeatheredStiltPier`, `DilapidatedFishingBoat`, `CoastalShark`, and the pier lanterns. `ToolBuilder`/`ToolGrantService` build and grant the starter fishing rod and cooked fish. The boot log begins with `[BOOT] World builder started` and ends with `[BOOT] Complete`. See [PROCEDURAL_WORLD.md](PROCEDURAL_WORLD.md) for the exact construction contract.
 
 This procedural world is the default published experience. Authored boat/food/predator assets are optional upgrades; they are not required for the place to contain a world.
 

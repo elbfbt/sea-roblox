@@ -6,7 +6,12 @@
       "$path": "src/ReplicatedStorage"
     },
     "ServerScriptService": {
-      "$path": "src/ServerScriptService"
+      "Sea": {
+        "$path": "src/ServerScriptService/Sea"
+      },
+      "WorldBuilder": {
+        "$path": "src/ServerScriptService/WorldBuilder.server.luau"
+      }
     },
     "StarterPlayer": {
       "StarterPlayerScripts": {
@@ -16,6 +21,20 @@
     "Workspace": {
       "$properties": {
         "Gravity": 196.2
+      },
+      "SafeSpawn": {
+        "$className": "SpawnLocation",
+        "$properties": {
+          "Anchored": true,
+          "CanCollide": true,
+          "Neutral": true,
+          "Enabled": true,
+          "Duration": 0,
+          "Size": [4, 1, 4],
+          "Position": [0, 6, 0],
+          "Material": "Slate",
+          "Color": [0.29, 0.31, 0.30]
+        }
       }
     },
     "Lighting": {
