@@ -1,0 +1,15 @@
+{
+  "name": "sea-roblox-luau-checks",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Syntax checks for the Sea / Salt Luau starter",
+  "scripts": {
+    "check:luau": "node tests/parse_luau.mjs",
+    "check:lighting": "node tests/check_lighting.mjs",
+    "check:anti-slop": "node tests/check_anti_slop.mjs",
+    "test": "npm run check:luau && npm run check:lighting && npm run check:anti-slop"
+  },
+  "devDependencies": {
+    "luau-parser": "^1.4.0"
+  }
+}
