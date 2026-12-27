@@ -3,6 +3,7 @@
 -- safe-zone checks happen at spawn, and all predator forces/damage are server
 -- authoritative. The folder must contain authored models named Shark/Stalker.
 
+local CollectionService = game:GetService("CollectionService")
 local SeaMath = require(game:GetService("ReplicatedStorage").Sea.Shared.SeaMath)
 local PredatorAgent = require(script.Parent.PredatorAgent)
 
@@ -197,6 +198,55 @@ function ThreatService.update(self: any, delta: number, time: number, boats: any
 	if #self.sources > 0 then
 		self:_spawn(self.sources[1])
 	end
+end
+
+-- Register the procedural starter shark that WorldBuilder tagged as
+-- PredatorAgent. This is separate from the template-driven spawn director so
+-- the published place always has a visible patrolling threat on join.
+function ThreatService.spawnShark(self: any): any
+	for _, model in CollectionService:GetTagged("PredatorAgent") do
+		if model:IsA("Model") and model.PrimaryPart then
+			for _, existing in ipairs(self.agents) do
+				if existing.root == model.PrimaryPart then
+					return existing
+				end
+			end
+			local selfRef = self
+			local agent = PredatorAgent.new(model, model.PrimaryPart.Position + Vector3.new(-6, 3, -4), {
+				kind = "shark",
+				speed = 16,
+				onBump = function(_, targetPosition)
+					if selfRef.boatService then
+						local nearestBoat, nearestDistance = nil, math.huge
+						for _, boat in pairs(selfRef.boatService.boats) do
+							local distance = (boat.root.Position - targetPosition).Magnitude
+							if distance < nearestDistance then
+								nearestBoat, nearestDistance = boat, distance
+							end
+						end
+						if nearestBoat and nearestDistance < 18 then
+							selfRef.boatService:damageHull(nearestBoat.id, 0.08, "Cabin bilge")
+						end
+					end
+					selfRef.remote:FireAllClients({ type = "predatorBump", position = targetPosition })
+				end,
+			})
+			if agent then
+				self.nextAgentId += 1
+				agent.id = "predator-" .. tostring(self.nextAgentId)
+				table.insert(self.agents, agent)
+				self.remote:FireAllClients({
+					type = "predatorSpawn",
+					kind = "shark",
+					position = model.PrimaryPart.Position,
+					source = "starter",
+				})
+				return agent
+			end
+		end
+	end
+	warn("[Sea] No tagged PredatorAgent model was found for the starter shark.")
+	return nil
 end
 
 function ThreatService.applyFlare(self: any, position: Vector3, radius: number?, duration: number?)

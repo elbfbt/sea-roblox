@@ -1,6 +1,6 @@
 # Studio asset and integration contracts
 
-The code is a systems starter, not a bundle of copyrighted or procedurally invented mesh/texture assets. Import it into a place with the following contracts. Missing authored assets fail loudly or are skipped; they are not replaced with blocky proxies.
+The code is a systems starter with a procedural first-playable world assembled from Roblox primitives. The starter pier, boat, shark and tools do not require authored meshes or external asset IDs. The contracts below still apply to production upgrades and optional authored content; missing optional assets are skipped, not replaced with external runtime downloads.
 
 ## Import with Rojo
 
@@ -22,30 +22,37 @@ The server composition root is `ServerScriptService.Sea.init`. The client compos
 
 ## Required place folders
 
-The bootstrap creates empty folders if they are absent:
+The bootstrap creates the service folders if they are absent. The procedural starter also creates its own `DilapidatedFishingBoat`, `CoastalShark`, pier and tools; the authored folders below are optional upgrade points:
 
 ```text
 Workspace
-  SeaBoats/                 physical boat models
+  SeaBoats/                 procedural starter boat + additional boat models
   SeaPlots/                 one Model per build plot
   SeaOcean                  optional skinned MeshPart
 ServerStorage
   SeaBuilding/              server-owned structure templates
-  SeaFoodTools/             server-owned physical food tool templates
-  SeaPredators/             authored Shark and Stalker models
+  SeaFoodTools/             optional authored food tool templates
+  SeaPredators/             optional authored Shark and Stalker models
 ReplicatedStorage
   Sea/Shared/               wave, boat, food and build definitions
   Sea/Remotes/              RemoteEvents created by bootstrap
 ```
 
+## Procedural starter world
+
+`ServerScriptService.Sea.WorldBuilder` builds the first playable slice from primitives on join: Terrain water, `WeatheredStiltPier`, `DilapidatedFishingBoat`, `CoastalShark`, and the pier lanterns. `ToolBuilder`/`ToolGrantService` build and grant the starter fishing rod and cooked fish. The boot log begins with `[BOOT] World builder started` and ends with `[BOOT] Complete`. See [PROCEDURAL_WORLD.md](PROCEDURAL_WORLD.md) for the exact construction contract.
+
+This procedural world is the default published experience. Authored boat/food/predator assets are optional upgrades; they are not required for the place to contain a world.
+
 ## Boat model contract
 
-Each child of `Workspace.SeaBoats` is a `Model` with:
+`WorldBuilder` creates the starter boat automatically. Any additional child of `Workspace.SeaBoats` must be a `Model` with:
 
 - `PrimaryPart` set to the welded hull root (name it `HullRoot`);
 - all structural parts welded to that root, with no client-owned physics;
 - `SeaSpec = "skiff"` or another key from `BoatSpecs`;
-- root origin at the authored waterline reference used by `originToWaterline`;
+- a `VehicleSeat` for a playable helm;
+- root origin at the waterline reference used by `originToWaterline`;
 - a final `AssemblyMass` measured in Studio after welding;
 - enough hull volume/area for the definition's eight sample points.
 
@@ -126,7 +133,7 @@ The default starter safe zone is a circle at world origin with radius 180. Repla
 
 ## PBR authoring slots
 
-Use [PBRMaterialSlots.luau](../src/ReplicatedStorage/Sea/Shared/PBRMaterialSlots.luau) as the authoring checklist. Its `rbxassetid://REPLACE_WITH_ALBEDO`, `NORMAL`, `ROUGHNESS`, and `METALNESS` strings are clearly marked placeholders, not runtime dependencies. `PBRMaterialSlots.validate` rejects placeholders and empty strings. Replace them with real numeric asset IDs only in a Studio/PluginSecurity authoring pass after exporting Blender/Substance maps.
+Use [PBRMaterialSlots.luau](../src/ReplicatedStorage/Sea/Shared/PBRMaterialSlots.luau) as the optional authoring checklist. Its `rbxassetid://REPLACE_WITH_ALBEDO`, `NORMAL`, `ROUGHNESS`, and `METALNESS` strings are clearly marked placeholders, not runtime dependencies. `PBRMaterialSlots.resolve` returns nil for placeholder surfaces, so the procedural world falls back to built-in Roblox materials. Replace them with real numeric asset IDs only in a Studio/PluginSecurity authoring pass after exporting Blender/Substance maps.
 
 Do not assign `SurfaceAppearance.ColorMap`, `NormalMap`, `RoughnessMap`, or `MetalnessMap` from ordinary runtime gameplay. Pre-author dry/wet variants and let `SurfaceWetness` move those variants; runtime color/reflectance interpolation uses script-writable properties.
 

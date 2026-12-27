@@ -36,6 +36,10 @@ const baseline = [
   ['FocusDistance = 65', 'DepthOfField.FocusDistance'],
   ['InFocusRadius = 50', 'DepthOfField.InFocusRadius'],
   ['Color = Color3.fromRGB(18, 42, 48)', 'Terrain.WaterColor'],
+  ['Transparency = 0.35', 'Terrain.WaterTransparency'],
+  ['Reflectance = 0.85', 'Terrain.WaterReflectance'],
+  ['WaveSize = 0.45', 'Terrain.WaterWaveSize'],
+  ['WaveSpeed = 12', 'Terrain.WaterWaveSpeed'],
 ];
 for (const [snippet, label] of baseline) requireSource(config, snippet, label);
 
@@ -55,7 +59,7 @@ assert.equal(lighting.Brightness, 2.2);
 assert.equal(lighting.ExposureCompensation, -0.15);
 assert.equal(lighting.EnvironmentDiffuseScale, 0.85);
 assert.equal(lighting.EnvironmentSpecularScale, 0.95);
-assert.equal(lighting.ClockTime, 17.5);
+assert.equal(lighting.ClockTime, 17.6);
 
 for (const slot of ['Albedo', 'Normal', 'Roughness', 'Metalness']) {
   assert.ok(pbr.includes(`rbxassetid://REPLACE_WITH_${slot.toUpperCase()}`), `Missing marked PBR placeholder for ${slot}`);

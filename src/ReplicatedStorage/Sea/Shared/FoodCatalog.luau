@@ -29,6 +29,17 @@ export type FoodDefinition = {
 }
 
 local foods: { [string]: FoodDefinition } = {
+	cooked_fish = {
+		id = "cooked_fish",
+		displayName = "Cooked fish",
+		bites = 3,
+		firstBiteDelay = 1.0,
+		biteInterval = 1.0,
+		digestion = 7,
+		nutrition = { hunger = 40, hydration = 8, health = 12 },
+		buff = { id = "Warm meal", duration = 180, warmth = 0.12, stamina = 0.08 },
+		comfortDigestionMultiplier = 1.15,
+	},
 	cooked_mackerel = {
 		id = "cooked_mackerel",
 		displayName = "Seared mackerel",

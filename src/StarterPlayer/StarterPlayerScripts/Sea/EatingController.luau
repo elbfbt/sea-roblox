@@ -170,6 +170,10 @@ function EatingController._render(self: any)
 			if crumbs and crumbs:IsA("ParticleEmitter") then
 				crumbs:Emit(4)
 			end
+			local steam = self.tool:FindFirstChild("SteamEmitter", true)
+			if steam and steam:IsA("ParticleEmitter") then
+				steam:Emit(6)
+			end
 		end
 	end
 	if visual.rightShoulder then

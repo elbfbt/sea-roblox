@@ -145,7 +145,7 @@ function LightingController.start(self: any)
 		self.storm = SeaMath.damp(self.storm, state.storm or 0, 1.2, delta)
 		self.rogue = SeaMath.damp(self.rogue, state.rogue or 0, 1.8, delta)
 		local elapsed = math.max(workspace:GetServerTimeNow() - (state.serverTime or workspace:GetServerTimeNow()), 0)
-		local timeOfDay = ((state.timeOfDay or 17.5) + elapsed / math.max(state.dayLength or 1200, 1) * 24) % 24
+		local timeOfDay = ((state.timeOfDay or 17.6) + elapsed / math.max(state.dayLength or 1200, 1) * 24) % 24
 		Lighting.ClockTime = timeOfDay
 		self.daylight = SeaMath.damp(self.daylight, daylightAt(timeOfDay), 2, delta)
 		if self.waveField then

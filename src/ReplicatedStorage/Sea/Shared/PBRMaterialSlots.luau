@@ -23,8 +23,39 @@ PBRMaterialSlots.SURFACE_PROPERTIES = {
 	Metalness = "MetalnessMap",
 }
 
+PBRMaterialSlots.SURFACES = {
+	-- Named wet/dry variants are populated only when real exported maps are
+	-- available. The procedural starter world intentionally leaves these empty
+	-- so it never depends on an external asset.
+	weatheredWoodWet = {},
+	weatheredWoodDry = {},
+	rustedMetalWet = {},
+	rustedMetalDry = {},
+	fabricWet = {},
+	fabricDry = {},
+}
+
 function PBRMaterialSlots.isPlaceholder(assetId: string): boolean
 	return string.find(assetId, "REPLACE_WITH_", 1, true) ~= nil
+end
+
+-- Returns SurfaceAppearance property values for a named surface, or nil when
+-- any required map is still an authoring placeholder. Runtime callers must
+-- tolerate nil and fall back to the built-in Roblox material.
+function PBRMaterialSlots.resolve(surfaceName: string): { [string]: string }?
+	local surface = PBRMaterialSlots.SURFACES[surfaceName]
+	if not surface then
+		return nil
+	end
+	local resolved: { [string]: string } = {}
+	for slot, property in PBRMaterialSlots.SURFACE_PROPERTIES do
+		local assetId = surface[slot]
+		if type(assetId) ~= "string" or assetId == "" or PBRMaterialSlots.isPlaceholder(assetId) then
+			return nil
+		end
+		resolved[property] = assetId
+	end
+	return resolved
 end
 
 function PBRMaterialSlots.validate(slot: string, assetId: string): (boolean, string?)

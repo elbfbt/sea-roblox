@@ -16,9 +16,9 @@ The authoritative values live in [LightingConfig.luau](../src/ReplicatedStorage/
 | `EnvironmentSpecularScale` | `0.95` |
 | `Ambient` | `Color3.fromRGB(32, 38, 44)` |
 | `OutdoorAmbient` | `Color3.fromRGB(68, 76, 86)` |
-| `ClockTime` | `17.5` (golden-hour starting point) |
+| `ClockTime` | `17.6` (golden-hour starting point) |
 
-The ambient values are a cool muted shadow floor, not pure black and not neon blue. The weather controller keeps brightness within `1.5–2.8` and exposure within `-0.25–-0.08`.
+`Technology` is a **project property only**. Runtime Lua must never assign `Lighting.Technology`; `LightingConfig.applyBaseline` deliberately omits it and uses `pcall` for restricted property writes. The ambient values are a cool muted shadow floor, not pure black and not neon blue. The weather controller keeps brightness within `1.5–2.8` and exposure within `-0.25–-0.08`.
 
 ### Atmosphere
 
@@ -98,9 +98,9 @@ When `workspace.Terrain` exists, [EnvironmentService.luau](../src/ServerScriptSe
 
 ```lua
 terrain.WaterColor = Color3.fromRGB(18, 42, 48)
-terrain.WaterTransparency = 0.62
-terrain.WaterReflectance = 0.06
-terrain.WaterWaveSize = 12
+terrain.WaterTransparency = 0.35
+terrain.WaterReflectance = 0.85
+terrain.WaterWaveSize = 0.45
 terrain.WaterWaveSpeed = 12
 ```
 

@@ -6,7 +6,8 @@
 local LightingConfig = {}
 
 LightingConfig.BASELINE = {
-	Technology = Enum.Technology.Future,
+	-- Lighting.Technology is owned by project.json/default.project.json only.
+	-- Runtime scripts must never assign it; Roblox rejects that restricted write.
 	GlobalShadows = true,
 	Brightness = 2.2,
 	ExposureCompensation = -0.15,
@@ -14,7 +15,7 @@ LightingConfig.BASELINE = {
 	EnvironmentSpecularScale = 0.95,
 	Ambient = Color3.fromRGB(32, 38, 44),
 	OutdoorAmbient = Color3.fromRGB(68, 76, 86),
-	ClockTime = 17.5,
+	ClockTime = 17.6,
 }
 
 LightingConfig.PRESETS = {
@@ -93,9 +94,9 @@ LightingConfig.SKY = {
 
 LightingConfig.TERRAIN_WATER = {
 	Color = Color3.fromRGB(18, 42, 48),
-	Transparency = 0.62,
-	Reflectance = 0.06,
-	WaveSize = 12,
+	Transparency = 0.35,
+	Reflectance = 0.85,
+	WaveSize = 0.45,
 	WaveSpeed = 12,
 }
 
@@ -119,66 +120,74 @@ local function getOrCreate(parent: Instance, className: string, name: string): a
 	return instance
 end
 
+local function safeSet(instance: Instance, property: string, value: any): boolean
+	-- Restricted properties (including any future lighting security changes)
+	-- must never abort world construction. Technology is deliberately absent
+	-- from this function and from all runtime scripts.
+	local ok = pcall(function()
+		local target: any = instance
+		target[property] = value
+	end)
+	if not ok then
+		warn("[Sea] Could not set " .. instance:GetFullName() .. "." .. property)
+	end
+	return ok
+end
+LightingConfig.safeSet = safeSet
+
 function LightingConfig.applyBaseline(lighting: Lighting, terrain: Terrain?)
 	local base = LightingConfig.BASELINE
-	-- Technology is normally owned by the server bootstrap. Do not let a
-	-- client-side replication restriction prevent the rest of the local preset
-	-- from being applied.
-	local technologyOk = pcall(function()
-		lighting.Technology = base.Technology
-	end)
-	if not technologyOk then
-		warn("[Sea] Lighting.Technology is not writable locally; server baseline remains authoritative.")
-	end
-	lighting.GlobalShadows = base.GlobalShadows
-	lighting.Brightness = base.Brightness
-	lighting.ExposureCompensation = base.ExposureCompensation
-	lighting.EnvironmentDiffuseScale = base.EnvironmentDiffuseScale
-	lighting.EnvironmentSpecularScale = base.EnvironmentSpecularScale
-	lighting.Ambient = base.Ambient
-	lighting.OutdoorAmbient = base.OutdoorAmbient
-	lighting.ClockTime = base.ClockTime
+	-- Do not assign Lighting.Technology here. It is set only by the Rojo
+	-- project property file, which is the supported publication path.
+	safeSet(lighting, "GlobalShadows", base.GlobalShadows)
+	safeSet(lighting, "Brightness", base.Brightness)
+	safeSet(lighting, "ExposureCompensation", base.ExposureCompensation)
+	safeSet(lighting, "EnvironmentDiffuseScale", base.EnvironmentDiffuseScale)
+	safeSet(lighting, "EnvironmentSpecularScale", base.EnvironmentSpecularScale)
+	safeSet(lighting, "Ambient", base.Ambient)
+	safeSet(lighting, "OutdoorAmbient", base.OutdoorAmbient)
+	safeSet(lighting, "ClockTime", base.ClockTime)
 
 	local atmosphere = getOrCreate(lighting, "Atmosphere", "SeaAtmosphere")
 	local sky = LightingConfig.ATMOSPHERE
-	atmosphere.Density = sky.Density
-	atmosphere.Offset = sky.Offset
-	atmosphere.Glare = sky.Glare
-	atmosphere.Haze = sky.Haze
-	atmosphere.Color = sky.Color
-	atmosphere.Decay = sky.Decay
+	safeSet(atmosphere, "Density", sky.Density)
+	safeSet(atmosphere, "Offset", sky.Offset)
+	safeSet(atmosphere, "Glare", sky.Glare)
+	safeSet(atmosphere, "Haze", sky.Haze)
+	safeSet(atmosphere, "Color", sky.Color)
+	safeSet(atmosphere, "Decay", sky.Decay)
 
 	local post = LightingConfig.POST
 	local bloom = getOrCreate(lighting, "BloomEffect", "SeaBloom")
-	bloom.Enabled = post.Bloom.Enabled
-	bloom.Intensity = post.Bloom.Intensity
-	bloom.Size = post.Bloom.Size
-	bloom.Threshold = post.Bloom.Threshold
+	safeSet(bloom, "Enabled", post.Bloom.Enabled)
+	safeSet(bloom, "Intensity", post.Bloom.Intensity)
+	safeSet(bloom, "Size", post.Bloom.Size)
+	safeSet(bloom, "Threshold", post.Bloom.Threshold)
 	local sunRays = getOrCreate(lighting, "SunRaysEffect", "SeaSunRays")
-	sunRays.Enabled = post.SunRays.Enabled
-	sunRays.Intensity = post.SunRays.Intensity
-	sunRays.Spread = post.SunRays.Spread
-	sunRays.TSpread = post.SunRays.TSpread
+	safeSet(sunRays, "Enabled", post.SunRays.Enabled)
+	safeSet(sunRays, "Intensity", post.SunRays.Intensity)
+	safeSet(sunRays, "Spread", post.SunRays.Spread)
+	safeSet(sunRays, "TSpread", post.SunRays.TSpread)
 	local correction = getOrCreate(lighting, "ColorCorrectionEffect", "SeaColorGrade")
-	correction.Enabled = post.ColorCorrection.Enabled
-	correction.Brightness = post.ColorCorrection.Brightness
-	correction.Contrast = post.ColorCorrection.Contrast
-	correction.Saturation = post.ColorCorrection.Saturation
-	correction.TintColor = post.ColorCorrection.TintColor
+	safeSet(correction, "Enabled", post.ColorCorrection.Enabled)
+	safeSet(correction, "Brightness", post.ColorCorrection.Brightness)
+	safeSet(correction, "Contrast", post.ColorCorrection.Contrast)
+	safeSet(correction, "Saturation", post.ColorCorrection.Saturation)
+	safeSet(correction, "TintColor", post.ColorCorrection.TintColor)
 	local dof = getOrCreate(lighting, "DepthOfFieldEffect", "SeaDepthOfField")
-	dof.Enabled = post.DepthOfField.Enabled
-	dof.FarIntensity = post.DepthOfField.FarIntensity
-	dof.FocusDistance = post.DepthOfField.FocusDistance
-	dof.InFocusRadius = post.DepthOfField.InFocusRadius
-	dof.NearIntensity = post.DepthOfField.NearIntensity
+	safeSet(dof, "Enabled", post.DepthOfField.Enabled)
+	safeSet(dof, "FarIntensity", post.DepthOfField.FarIntensity)
+	safeSet(dof, "FocusDistance", post.DepthOfField.FocusDistance)
+	safeSet(dof, "InFocusRadius", post.DepthOfField.InFocusRadius)
+	safeSet(dof, "NearIntensity", post.DepthOfField.NearIntensity)
 
 	if terrain then
 		local water = LightingConfig.TERRAIN_WATER
-		terrain.WaterColor = water.Color
-		terrain.WaterTransparency = water.Transparency
-		terrain.WaterReflectance = water.Reflectance
-		terrain.WaterWaveSize = water.WaveSize
-		terrain.WaterWaveSpeed = water.WaveSpeed
+		safeSet(terrain, "WaterColor", water.Color)
+		safeSet(terrain, "WaterTransparency", water.Transparency)
+		safeSet(terrain, "WaterReflectance", water.Reflectance)
+		safeSet(terrain, "WaterWaveSize", water.WaveSize)
+		safeSet(terrain, "WaterWaveSpeed", water.WaveSpeed)
 	end
 end
 

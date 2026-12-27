@@ -45,6 +45,37 @@ function BoatService._makeAttachment(self: any, root: BasePart, sample: any, ind
 	return attachment, force
 end
 
+local function findVehicleSeat(model: Model): VehicleSeat?
+	for _, descendant in model:GetDescendants() do
+		if descendant:IsA("VehicleSeat") then
+			return descendant
+		end
+	end
+	return nil
+end
+
+function BoatService._bindSeat(self: any, record: any): VehicleSeat?
+	if record.seat then
+		return record.seat
+	end
+	local seat = findVehicleSeat(record.model)
+	if not seat then
+		warn("[Sea] Boat has no VehicleSeat:", record.model.Name)
+		return nil
+	end
+	record.seat = seat
+	-- Leave the VehicleSeat's normal client input ownership intact. The server
+	-- owns the hull forces; the seat only reports throttle and steering.
+	seat:GetPropertyChangedSignal("Throttle"):Connect(function()
+		self:setControl(record.id, seat.Throttle, seat.Steer)
+	end)
+	seat:GetPropertyChangedSignal("Steer"):Connect(function()
+		self:setControl(record.id, seat.Throttle, seat.Steer)
+	end)
+	self:setControl(record.id, seat.Throttle, seat.Steer)
+	return seat
+end
+
 function BoatService.registerBoat(self: any, model: Model, definition: any?, specId: string?)
 	if not model.PrimaryPart then
 		warn("[Sea] Boat has no PrimaryPart:", model:GetFullName())
@@ -116,7 +147,38 @@ function BoatService.registerBoat(self: any, model: Model, definition: any?, spe
 	}
 	self.boats[id] = record
 	self.roots[root] = record
+	self:_bindSeat(record)
 	self:_broadcast(record, true)
+	return record
+end
+
+-- Create a procedurally assembled playable boat. The model must already be
+-- welded to its PrimaryPart; this service adds server buoyancy, ownership and
+-- VehicleSeat control binding.
+function BoatService.create(self: any, boatId: string, model: Model, definition: any?): any
+	if not model.PrimaryPart then
+		warn("[Sea] Cannot create boat without PrimaryPart:", model.Name)
+		return nil
+	end
+	if model.Parent ~= self.boatsFolder then
+		model.Parent = self.boatsFolder
+	end
+	model:SetAttribute("SeaBoatId", boatId)
+	model:SetAttribute("SeaSpec", "skiff")
+	local spec = definition
+	if type(spec) == "table" and not spec.samples then
+		spec = spec.starter or spec.skiff
+	end
+	if type(spec) == "string" then
+		spec = self.specs[spec]
+	end
+	if type(spec) ~= "table" then
+		spec = self.specs.skiff
+	end
+	local record = self:registerBoat(model, spec)
+	if record then
+		self:_bindSeat(record)
+	end
 	return record
 end
 
