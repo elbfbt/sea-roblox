@@ -20,10 +20,10 @@ jobs:
         run: |
           mkdir -p build
           ./rojo build --output build/sea-roblox.rbxlx
-      - name: Verify built tree
-        run: node tests/verify_build.mjs build/sea-roblox.rbxlx
       - name: Upload place
         uses: actions/upload-artifact@v4
         with:
           name: sea-roblox-place
           path: build/sea-roblox.rbxlx
+      - name: Verify built tree
+        run: node tests/verify_build.mjs build/sea-roblox.rbxlx

@@ -27,10 +27,13 @@ assert.ok(hasNamedItem('FishingService', 'ModuleScript'), 'Built place is missin
 assert.ok(hasNamedItem('FishingController', 'ModuleScript'), 'Built place is missing client FishingController');
 assert.ok(hasNamedItem('SafeSpawn', 'SpawnLocation'), 'Built place is missing the static SafeSpawn SpawnLocation');
 
-// Lighting.Technology is a publication property only.
+// Lighting.Technology is a publication property only. Rojo may serialize the
+// enum as either the token name or its numeric value (Future = 11).
 assert.ok(xml.includes('Technology'), 'Built place is missing Lighting.Technology');
-assert.ok(xml.includes('Future'), 'Lighting.Technology must be Future in the built place');
-assert.ok(xml.includes('17.6'), 'Lighting.ClockTime must be 17.6 in the built place');
+const technology = propertyValue('Technology');
+assert.ok(technology === '11' || technology === 'Future', `Lighting.Technology must be Future, got ${technology}`);
+const clockTime = Number(propertyValue('ClockTime'));
+assert.ok(Math.abs(clockTime - 17.6) < 0.001, `Lighting.ClockTime must be 17.6, got ${clockTime}`);
 
 // Static built counts. The pier/boat/shark are generated at runtime by
 // WorldBuilder; this build proves the entry script and static spawn exist.
