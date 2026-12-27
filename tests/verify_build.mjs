@@ -19,6 +19,11 @@ function hasNamedItem(name, className) {
   const pattern = new RegExp(`<Item class="${className}"[^>]*>[\\s\\S]*?<string name="Name">${name}</string>`);
   return pattern.test(xml);
 }
+function propertyValue(name) {
+  const pattern = new RegExp(`name="${name}"[^>]*>([^<]+)<`);
+  const match = xml.match(pattern);
+  return match && match[1];
+}
 
 // Exact top-level service tree.
 for (const className of ['ReplicatedStorage', 'ServerScriptService', 'StarterPlayer', 'Lighting', 'Workspace']) {
